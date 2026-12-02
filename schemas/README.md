@@ -7,7 +7,7 @@ A workflow is `schemaVersion`, `name`, optional `settings.maxCostUsd`, a list of
 | Node type | Params | Notes |
 | --- | --- | --- |
 | `trigger` | `kind` (`manual`, `cron`, `webhook`), `schedule`, `inputSchema` | Exactly one per workflow |
-| `llm` | `provider` (`openai`, `anthropic`, `ollama`), `model`, `prompt`, `system`, `outputSchema`, `temperature`, `maxTokens` | |
+| `llm` | `provider` (`openrouter`, `ollama`), `model`, `prompt`, `system`, `outputSchema`, `temperature`, `maxTokens` | Cloud models go through OpenRouter (`model`: `anthropic/claude-sonnet-5.5`, `openai/gpt-5-mini`...), local ones through Ollama (`llama3.2`). The LiteLLM name is `provider/model` |
 | `mcp_tool` | `server`, `tool`, `arguments` | Arguments are checked against the tool's own schema by the MCP gateway |
 | `skill` | `skill`, `input` | |
 | `condition` | `left`, `operator`, `right` | Declarative, no code. Outgoing edges carry `port: "true"` or `"false"` |
