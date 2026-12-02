@@ -5,8 +5,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-orchestra}
       POSTGRES_USER: ${POSTGRES_USER:-orchestra}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orchestra}
-    ports:
-      - "5432:5432"
+    # No published port: the "data" network is internal, only the backend reaches it.
+    networks: [data]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,13 +23,15 @@ services:
       AI_SERVICE_URL: http://ai-service:8000
     ports:
       - "${BACKEND_PORT:-8080}:8080"
+    networks: [default, data, ai]
     depends_on:
       postgres:
         condition: service_healthy
       ai-service:
         condition: service_started
 
-  # No published port: only the backend may call the AI service.
+  # No published port and only on the "ai" network: only the backend may call
+  # the AI service, and the AI service cannot reach the database (ADR-001).
   ai-service:
     build: ./ai-service
     environment:
@@ -38,6 +40,7 @@ services:
       OLLAMA_API_BASE: ${OLLAMA_API_BASE:-http://host.docker.internal:11434}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks: [ai]
     expose:
       - "8000"
 
@@ -49,6 +52,13 @@ services:
       - "5173:5173"
     depends_on:
       - backend
+
+# frontend and backend stay on "default"; postgres and ai-service never share a network.
+# "data" is internal: without it, containers on other networks still reach postgres by IP.
+networks:
+  data:
+    internal: true
+  ai:
 
 volumes:
   pgdata:

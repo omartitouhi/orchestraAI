@@ -34,8 +34,9 @@ flowchart LR
 Le service IA n'a **aucun accès aux outils ni à la base** :
 
 - il ne reçoit ni URL ni identifiants de base de données ;
+- il ne peut pas joindre PostgreSQL : dans `docker-compose.yml`, la base est seule avec le backend sur le réseau `data`, déclaré `internal` ; le service IA est seul avec le backend sur le réseau `ai` ;
 - il n'a pas de client MCP, et la passerelle MCP vit dans le backend ;
-- il n'a pas de port publié : seul le backend l'appelle, par le réseau Docker interne ;
+- il n'a pas de port publié : seul le backend l'appelle ;
 - ce qu'il renvoie n'est jamais exécuté tel quel. Un workflow proposé passe par la validation du schéma (`schemas/workflow.schema.json`), les règles de graphe et le moteur de règles du backend, comme un workflow écrit à la main.
 
 Une sortie de modèle malveillante ou fausse peut donc, au pire, produire une proposition refusée. Elle ne peut pas déclencher d'action.
@@ -63,7 +64,8 @@ Une sortie de modèle malveillante ou fausse peut donc, au pire, produire une pr
 
 - Deux langages, deux chaînes de build et un appel réseau de plus par appel de modèle.
 - Le contrat entre les services doit rester synchronisé : le schéma du workflow est la seule source de vérité, et les deux côtés le testent.
-- **Isolation réseau incomplète aujourd'hui :** dans `docker-compose.yml`, tous les services partagent le même réseau, donc le service IA peut joindre PostgreSQL au niveau réseau. Il n'a pas les identifiants, mais il faudra séparer les réseaux (un réseau backend ↔ base, un autre backend ↔ service IA) pour que la frontière soit aussi réseau.
+- **PostgreSQL n'est plus publié sur la machine hôte.** Séparer les réseaux ne suffisait pas : sous Docker Desktop, un conteneur joint encore une base d'un autre réseau par son adresse IP, et il joint aussi les ports publiés sur l'hôte. Seul un réseau `internal` coupe ces deux chemins, et Docker ne publie pas de port sur un tel réseau. Pour lancer le backend hors de Docker, il faut donc une PostgreSQL locale sur `localhost:5432`.
+- **Limite connue :** Docker Desktop donne à chaque conteneur l'adresse `host.docker.internal`, qui mène à tous les services de la machine hôte (elle sert aussi à joindre Ollama). Le service IA peut donc joindre une base installée directement sur l'hôte. Cette limite vient de l'environnement de développement ; en déploiement (phase 5, k3s), des NetworkPolicies Kubernetes devront limiter les sorties du service IA à OpenRouter et Ollama.
 
 ## Alternatives écartées
 
