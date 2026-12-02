@@ -29,7 +29,7 @@ docker compose up --build
 ## Run a service on its own
 
 ```bash
-cd backend && ./mvnw spring-boot:run          # needs PostgreSQL on localhost:5432
+cd backend && ./mvnw spring-boot:run          # needs your own PostgreSQL on localhost:5432 (the compose one is not published)
 cd ai-service && uvicorn app.main:app --reload
 cd frontend && npm install && npm run dev
 ```
