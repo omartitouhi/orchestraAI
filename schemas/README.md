@@ -21,9 +21,9 @@ Text params are templates: `{{nodes.<id>.output}}`, or a path below it such as `
 
 ## Checked by the backend, not by the schema
 
-JSON Schema cannot express these graph rules, so the backend validator enforces them:
+JSON Schema cannot express these graph rules, so `WorkflowGraphValidator` in the backend enforces them on every save, after the schema check:
 
 - node ids are unique, and every edge points to existing nodes;
 - the graph has no cycle and every node is reachable from the trigger;
 - edges leaving a condition carry a `port`, other edges do not;
-- templates only reference upstream nodes.
+- templates only reference upstream nodes (`inputSchema` and `outputSchema` are not read as templates).

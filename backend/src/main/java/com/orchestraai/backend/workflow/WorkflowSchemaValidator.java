@@ -36,15 +36,12 @@ class WorkflowSchemaValidator {
 		}
 	}
 
-	/** Empty when the workflow is valid. Paths are JSON Pointers into the workflow, e.g. /nodes/2/params/provider. */
-	List<Problem> validate(JsonNode workflow) {
+	/** Empty when the workflow is valid. */
+	List<WorkflowProblem> validate(JsonNode workflow) {
 		return this.schema.validate(workflow)
 			.stream()
-			.map((error) -> new Problem(error.getInstanceLocation().toString(), error.getMessage()))
+			.map((error) -> new WorkflowProblem(error.getInstanceLocation().toString(), error.getMessage()))
 			.toList();
-	}
-
-	record Problem(String path, String message) {
 	}
 
 }

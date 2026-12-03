@@ -47,6 +47,15 @@ class WorkflowSchemaValidatorTests {
 	}
 
 	@Test
+	void secondTriggerIsRefused() {
+		ObjectNode workflow = (ObjectNode) read(EXAMPLES.resolve("weekly-incidents-report.json"));
+		workflow.withArray("nodes").addObject().put("id", "start_2").put("type", "trigger").putObject("params")
+			.put("kind", "manual");
+
+		assertThat(this.validator.validate(workflow)).isNotEmpty();
+	}
+
+	@Test
 	void missingTriggerIsRefused() {
 		ObjectNode workflow = (ObjectNode) read(EXAMPLES.resolve("weekly-incidents-report.json"));
 		workflow.withArray("nodes").remove(0);
