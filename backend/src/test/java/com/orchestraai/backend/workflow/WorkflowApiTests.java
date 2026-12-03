@@ -90,6 +90,16 @@ class WorkflowApiTests {
 	}
 
 	@Test
+	void graphErrorIsRefusedAfterTheSchemaCheck() throws Exception {
+		String body = Files.readString(WorkflowSchemaValidatorTests.EXAMPLES.resolve("sensitive-ticket-triage.json"))
+			.replace("\"id\": \"logged\"", "\"id\": \"no_action\"");
+
+		this.mvc.perform(post("/workflows").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[*].path", hasItem("/nodes/6/id")));
+	}
+
+	@Test
 	void invalidUpdateIsRefused() throws Exception {
 		String body = Files.readString(WorkflowSchemaValidatorTests.EXAMPLES.resolve("sensitive-ticket-triage.json"));
 		String id = JsonPath.read(this.mvc

@@ -30,13 +30,17 @@ class WorkflowController {
 
 	private final WorkflowRepository workflows;
 
-	private final WorkflowSchemaValidator validator;
+	private final WorkflowSchemaValidator schema;
+
+	private final WorkflowGraphValidator graph;
 
 	private final JsonMapper json;
 
-	WorkflowController(WorkflowRepository workflows, WorkflowSchemaValidator validator, JsonMapper json) {
+	WorkflowController(WorkflowRepository workflows, WorkflowSchemaValidator schema, WorkflowGraphValidator graph,
+			JsonMapper json) {
 		this.workflows = workflows;
-		this.validator = validator;
+		this.schema = schema;
+		this.graph = graph;
 		this.json = json;
 	}
 
@@ -74,13 +78,16 @@ class WorkflowController {
 	@ExceptionHandler
 	ProblemDetail invalidWorkflow(InvalidWorkflowException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-				"The workflow does not match workflow.schema.json");
+				"The workflow is not valid");
 		problem.setProperty("errors", ex.problems);
 		return problem;
 	}
 
 	private void check(JsonNode definition) {
-		List<WorkflowSchemaValidator.Problem> problems = this.validator.validate(definition);
+		List<WorkflowProblem> problems = this.schema.validate(definition);
+		if (problems.isEmpty()) {
+			problems = this.graph.validate(definition); // needs a document that matches the schema
+		}
 		if (!problems.isEmpty()) {
 			throw new InvalidWorkflowException(problems);
 		}
@@ -101,10 +108,10 @@ class WorkflowController {
 
 	static class InvalidWorkflowException extends RuntimeException {
 
-		private final transient List<WorkflowSchemaValidator.Problem> problems;
+		private final transient List<WorkflowProblem> problems;
 
-		InvalidWorkflowException(List<WorkflowSchemaValidator.Problem> problems) {
-			super(problems.size() + " schema error(s)");
+		InvalidWorkflowException(List<WorkflowProblem> problems) {
+			super(problems.size() + " problem(s)");
 			this.problems = problems;
 		}
 
