@@ -15,7 +15,10 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      additional_contexts:
+        schemas: ./schemas
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-orchestra}
       DB_USER: ${POSTGRES_USER:-orchestra}
