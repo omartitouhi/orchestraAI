@@ -101,8 +101,15 @@
       "required": ["provider", "model", "prompt"],
       "additionalProperties": false,
       "properties": {
-        "provider": { "enum": ["openai", "anthropic", "ollama"] },
-        "model": { "type": "string", "minLength": 1 },
+        "provider": {
+          "enum": ["openrouter", "ollama"],
+          "description": "openrouter for cloud models (Claude, GPT...), ollama for local models. Sensitive data forces ollama."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Model id on that provider, e.g. anthropic/claude-sonnet-5.5 or llama3.2. The LiteLLM name is provider/model."
+        },
         "system": { "$ref": "#/$defs/template" },
         "prompt": { "$ref": "#/$defs/template" },
         "outputSchema": {

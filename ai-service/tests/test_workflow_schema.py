@@ -50,7 +50,7 @@ def _llm_without_model(w):
 
 
 def _unknown_provider(w):
-    _node(w, "analyse")["params"]["provider"] = "mistral"
+    _node(w, "analyse")["params"]["provider"] = "openai"  # direct providers were replaced by openrouter
 
 
 def _llm_params_on_tool(w):
