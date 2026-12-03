@@ -5,7 +5,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-orchestra}
       POSTGRES_USER: ${POSTGRES_USER:-orchestra}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orchestra}
-    # No published port: the "data" network is internal, only the backend reaches it.
+    # No published port: the "data" network is internal, only workflow-service reaches it.
     networks: [data]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -14,27 +14,62 @@ services:
       interval: 5s
       retries: 10
 
-  backend:
+  # Java microservices (ADR-002): one Dockerfile, SERVICE picks the Maven module.
+  api-gateway:
     build:
       context: ./backend
       additional_contexts:
         schemas: ./schemas
+      args:
+        SERVICE: api-gateway
+    environment:
+      WORKFLOW_SERVICE_URL: http://workflow-service:8081
+      EXECUTION_SERVICE_URL: http://execution-service:8082
+    # The only published Java port: the frontend goes through the gateway.
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    networks: [default, services]
+    depends_on: [workflow-service, execution-service]
+
+  workflow-service:
+    build:
+      context: ./backend
+      additional_contexts:
+        schemas: ./schemas
+      args:
+        SERVICE: workflow-service
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-orchestra}
       DB_USER: ${POSTGRES_USER:-orchestra}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-orchestra}
-      AI_SERVICE_URL: http://ai-service:8000
-    ports:
-      - "${BACKEND_PORT:-8080}:8080"
-    networks: [default, data, ai]
+    networks: [services, data]
     depends_on:
       postgres:
         condition: service_healthy
-      ai-service:
-        condition: service_started
 
-  # No published port and only on the "ai" network: only the backend may call
-  # the AI service, and the AI service cannot reach the database (ADR-001).
+  execution-service:
+    build:
+      context: ./backend
+      additional_contexts:
+        schemas: ./schemas
+      args:
+        SERVICE: execution-service
+    environment:
+      AI_SERVICE_URL: http://ai-service:8000
+    networks: [services, ai]
+    depends_on: [ai-service]
+
+  mcp-gateway:
+    build:
+      context: ./backend
+      additional_contexts:
+        schemas: ./schemas
+      args:
+        SERVICE: mcp-gateway
+    networks: [services]
+
+  # No published port and only on the "ai" network: only execution-service may call
+  # the AI service, and the AI service cannot reach the database (ADR-001, ADR-002).
   ai-service:
     build: ./ai-service
     environment:
@@ -50,15 +85,18 @@ services:
   frontend:
     build: ./frontend
     environment:
-      BACKEND_URL: http://backend:8080
+      BACKEND_URL: http://api-gateway:8080
     ports:
       - "5173:5173"
     depends_on:
-      - backend
+      - api-gateway
 
-# frontend and backend stay on "default"; postgres and ai-service never share a network.
-# "data" is internal: without it, containers on other networks still reach postgres by IP.
+# default: frontend + api-gateway. services: gateway + Java services. data: postgres + services
+# with a database. ai: ai-service + execution-service. postgres and ai-service never share a network.
+# "internal" networks have no route out: without it, containers on other networks still reach postgres by IP.
 networks:
+  services:
+    internal: true
   data:
     internal: true
   ai:
