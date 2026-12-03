@@ -3,6 +3,7 @@
 - **Statut :** acceptée
 - **Date :** 2026-12-02
 - **Issue :** #8
+- **Complétée par :** [ADR-002](0002-microservices-clean-architecture.md) (le backend Java est découpé en microservices)
 
 ## Contexte
 
